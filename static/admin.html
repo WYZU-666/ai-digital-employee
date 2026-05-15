@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知识库管理 · AI数字员工</title>
+    <style>
+        :root {
+            --bg-deep:    #0a1628;
+            --bg-panel:   rgba(12, 28, 55, 0.85);
+            --bg-glass:   rgba(16, 34, 68, 0.55);
+            --border:     rgba(0, 180, 255, 0.14);
+            --border-hi:  rgba(0, 200, 255, 0.32);
+            --accent:     #00c8ff;
+            --accent2:    #0066ff;
+            --accent-glow:rgba(0, 200, 255, 0.2);
+            --text-main:  #eaf2ff;
+            --text-muted: rgba(160, 200, 240, 0.6);
+            --text-dim:   rgba(120, 170, 220, 0.45);
+            --radius-lg:  18px;
+            --radius-md:  12px;
+            --radius-sm:  8px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
+            background: var(--bg-deep);
+            min-height: 100vh;
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+        /* 背景 */
+        body::before {
+            content: '';
+            position: fixed; inset: 0; z-index: 0;
+            background:
+                radial-gradient(ellipse 80% 50% at 20% 20%, rgba(0,80,180,0.18) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 40% at 80% 80%, rgba(0,40,110,0.15) 0%, transparent 55%),
+                linear-gradient(160deg, #0a1628 0%, #0d1a30 60%, #071020 100%);
+            pointer-events: none;
+        }
+        body::after {
+            content: '';
+            position: fixed; inset: 0; z-index: 0;
+            background-image:
+                linear-gradient(rgba(0,180,255,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,180,255,0.05) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+        }
+
+        .container {
+            position: relative; z-index: 10;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px 24px;
+        }
+
+        /* 顶部栏 */
+        .header {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            margin-bottom: 20px;
+            padding: 18px 24px;
+            backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .header::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: 0.5;
+        }
+        .header-left { display: flex; align-items: center; gap: 14px; }
+        .header-icon {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent2), var(--accent));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 0 14px rgba(0,200,255,0.3);
+        }
+        .header-text {}
+        .header h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.08em; color: var(--text-main); }
+        .header-sub { font-size: 11px; color: var(--accent); letter-spacing: 0.14em; margin-top: 2px; }
+        .back-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 13px;
+            padding: 8px 16px;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            transition: all 0.2s;
+            letter-spacing: 0.04em;
+        }
+        .back-link:hover {
+            color: var(--accent); border-color: var(--border-hi);
+            background: rgba(0,180,255,0.07);
+        }
+
+        /* 统计卡片 */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            backdrop-filter: blur(16px);
+            transition: all 0.25s;
+            position: relative; overflow: hidden;
+        }
+        .stat-card::after {
+            content: '';
+            position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, var(--accent2), var(--accent));
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+        .stat-card:hover { transform: translateY(-3px); border-color: var(--border-hi); }
+        .stat-card:hover::after { opacity: 1; }
+        .stat-card .number {
+            font-size: 32px; font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), #66e0ff);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 6px; letter-spacing: -0.02em;
+        }
+        .stat-card .label { color: var(--text-muted); font-size: 12.5px; letter-spacing: 0.05em; }
+
+        /* 主内容区 */
+        .main-content {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 22px;
+            backdrop-filter: blur(16px);
+        }
+
+        /* 工具栏 */
+        .toolbar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .search-box {
+            flex: 1;
+            min-width: 240px;
+            position: relative;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 11px 16px 11px 40px;
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            background: rgba(4,12,30,0.6);
+            color: var(--text-main);
+            font-size: 13.5px;
+            outline: none; transition: all 0.25s;
+        }
+        .search-box input:focus {
+            border-color: rgba(0,180,255,0.4);
+            box-shadow: 0 0 0 3px rgba(0,180,255,0.07);
+        }
+        .search-box input::placeholder { color: var(--text-dim); }
+        .search-box::before {
+            content: "◎";
+            position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+            font-size: 14px; color: var(--text-dim);
+        }
+        .filter-select {
+            padding: 11px 14px;
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            background: rgba(4,12,30,0.6);
+            color: var(--text-main);
+            font-size: 13px;
+            cursor: pointer; outline: none;
+        }
+        .btn {
+            padding: 11px 22px;
+            border: none; border-radius: 24px;
+            font-size: 13.5px; font-weight: 600;
+            cursor: pointer; transition: all 0.25s;
+            display: inline-flex; align-items: center; gap: 7px;
+            letter-spacing: 0.04em;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, rgba(0,80,200,0.5), rgba(0,180,255,0.3));
+            color: var(--accent);
+            border: 1px solid var(--border-hi);
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, rgba(0,100,220,0.6), rgba(0,200,255,0.4));
+            box-shadow: 0 0 16px var(--accent-glow);
+            transform: translateY(-1px);
+        }
+        .btn-danger {
+            background: rgba(220,38,38,0.15);
+            color: #ff6b7a;
+            border: 1px solid rgba(220,38,38,0.25);
+        }
+        .btn-secondary {
+            background: rgba(100,150,200,0.1);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+        .btn-secondary:hover { background: rgba(100,150,200,0.18); }
+
+        /* 知识列表 */
+        .knowledge-list { display: flex; flex-direction: column; gap: 10px; }
+        .knowledge-item {
+            background: rgba(4,14,36,0.6);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            transition: all 0.25s;
+        }
+        .knowledge-item:hover {
+            border-color: rgba(0,180,255,0.28);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+            transform: translateX(2px);
+        }
+        .knowledge-header {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            margin-bottom: 10px;
+        }
+        .knowledge-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .knowledge-key {
+            font-weight: 700; font-size: 14.5px;
+            color: var(--accent); letter-spacing: 0.04em;
+        }
+        .knowledge-category {
+            background: rgba(0,150,255,0.12);
+            color: rgba(100,200,255,0.7);
+            padding: 3px 10px; border-radius: 12px;
+            font-size: 11px; border: 1px solid rgba(0,180,255,0.15);
+            letter-spacing: 0.05em;
+        }
+        .knowledge-actions { display: flex; gap: 7px; flex-shrink: 0; }
+        .knowledge-actions button {
+            padding: 5px 12px; border: none; border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-edit {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+        }
+
+        .btn-edit:hover {
+            background: rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-delete {
+            background: rgba(220, 38, 38, 0.2);
+            color: #f87171;
+        }
+
+        .btn-delete:hover {
+            background: rgba(220, 38, 38, 0.3);
+        }
+
+        .knowledge-content {
+            color: var(--text-muted); font-size: 13.5px; line-height: 1.65;
+        }
+
+        /* 模态框 */
+        .modal {
+            display: none; position: fixed; inset: 0;
+            background: rgba(2,6,16,0.75);
+            backdrop-filter: blur(6px);
+            z-index: 1000; align-items: center; justify-content: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-hi);
+            border-radius: var(--radius-lg);
+            padding: 28px 30px;
+            width: 90%; max-width: 680px; max-height: 88vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(0,180,255,0.05);
+            position: relative;
+        }
+        .modal-content::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: 0.6;
+        }
+        .modal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 22px;
+        }
+        .modal-header h2 {
+            font-size: 18px; font-weight: 700; color: var(--text-main);
+            letter-spacing: 0.06em;
+        }
+        .modal-close {
+            background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+            color: var(--text-muted); font-size: 22px; width: 32px; height: 32px;
+            border-radius: 50%; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .modal-close:hover { color: var(--accent); border-color: var(--border-hi); }
+
+        .form-group { margin-bottom: 18px; }
+        .form-group label {
+            display: block; margin-bottom: 7px;
+            color: var(--text-muted); font-size: 12.5px;
+            letter-spacing: 0.06em; text-transform: uppercase;
+        }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%; padding: 11px 14px;
+            border: 1px solid var(--border); border-radius: var(--radius-sm);
+            background: rgba(4,12,30,0.6);
+            color: var(--text-main); font-size: 13.5px;
+            outline: none; transition: all 0.25s;
+            font-family: inherit;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: rgba(0,180,255,0.35);
+            box-shadow: 0 0 0 3px rgba(0,180,255,0.06);
+        }
+        .form-group textarea {
+            min-height: 180px; resize: vertical; line-height: 1.6;
+        }
+        .form-group select option { background: #0a1628; color: var(--text-main); }
+        .form-actions {
+            display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px;
+        }
+
+        /* 加载状态 */
+        .loading {
+            text-align: center; padding: 50px; color: var(--text-dim);
+            font-size: 13px; letter-spacing: 0.06em;
+        }
+        .loading::after {
+            content: ""; display: inline-block;
+            width: 20px; height: 20px;
+            border: 2px solid rgba(0,180,255,0.15);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 10px; vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center; padding: 60px 20px; color: var(--text-dim);
+        }
+        .empty-state-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+        .empty-state h3 { font-size: 17px; margin-bottom: 8px; color: var(--text-muted); }
+
+        /* 提示消息 */
+        .toast {
+            position: fixed; bottom: 24px; right: 24px;
+            padding: 12px 22px; border-radius: 12px;
+            font-size: 13px; font-weight: 500; letter-spacing: 0.04em;
+            z-index: 2000; transform: translateX(150%); transition: transform 0.3s;
+            backdrop-filter: blur(12px);
+        }
+        .toast.show { transform: translateX(0); }
+        .toast.success {
+            background: rgba(0,180,100,0.2); color: #4ade80;
+            border: 1px solid rgba(0,180,100,0.25);
+        }
+        .toast.error {
+            background: rgba(220,38,38,0.2); color: #ff6b7a;
+            border: 1px solid rgba(220,38,38,0.25);
+        }
+
+        /* 管理员登录遮罩 */
+        .login-overlay {
+            position: fixed; inset: 0;
+            background: var(--bg-deep);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 9999;
+        }
+        .login-overlay.hidden { display: none; }
+        .login-overlay::before {
+            content: ''; position: absolute; inset: 0;
+            background:
+                radial-gradient(ellipse 60% 50% at 50% 40%, rgba(0,100,200,0.12) 0%, transparent 60%);
+            pointer-events: none;
+        }
+        .login-overlay::after {
+            content: ''; position: absolute; inset: 0;
+            background-image:
+                linear-gradient(rgba(0,180,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,180,255,0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+        }
+        .login-box {
+            position: relative; z-index: 1;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-hi);
+            border-radius: var(--radius-lg);
+            padding: 44px 38px; width: 380px; text-align: center;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.5), 0 0 60px rgba(0,100,255,0.06);
+        }
+        .login-box::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: 0.6;
+        }
+        .login-icon {
+            width: 52px; height: 52px; margin: 0 auto 18px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--accent2), var(--accent));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 26px;
+            box-shadow: 0 0 20px rgba(0,200,255,0.25);
+        }
+        .login-box h2 {
+            color: var(--text-main); font-size: 18px; font-weight: 700;
+            letter-spacing: 0.08em; margin-bottom: 4px;
+        }
+        .login-box p {
+            color: var(--text-dim); font-size: 11px; margin-bottom: 28px;
+            letter-spacing: 0.12em; text-transform: uppercase;
+        }
+        .login-box input {
+            width: 100%; padding: 13px 16px;
+            border: 1px solid var(--border); border-radius: var(--radius-md);
+            font-size: 14px; outline: none;
+            background: rgba(4,12,30,0.5); color: var(--text-main);
+            text-align: center; letter-spacing: 4px; transition: all 0.25s;
+        }
+        .login-box input:focus {
+            border-color: rgba(0,180,255,0.4);
+            box-shadow: 0 0 0 3px rgba(0,180,255,0.06);
+        }
+        .login-box input::placeholder { color: var(--text-dim); letter-spacing: 0; font-size: 13px; }
+        .login-box .login-btn {
+            width: 100%; padding: 13px; margin-top: 14px;
+            background: linear-gradient(135deg, rgba(0,80,200,0.45), rgba(0,180,255,0.25));
+            color: var(--accent); border: 1px solid var(--border-hi);
+            border-radius: var(--radius-md); font-size: 14px; font-weight: 600;
+            cursor: pointer; transition: all 0.25s; letter-spacing: 0.1em;
+        }
+        .login-box .login-btn:hover {
+            background: linear-gradient(135deg, rgba(0,100,220,0.6), rgba(0,200,255,0.35));
+            box-shadow: 0 0 20px var(--accent-glow); transform: translateY(-1px);
+        }
+        .login-error {
+            color: #ff6b7a; font-size: 12px; margin-top: 14px;
+            min-height: 18px; letter-spacing: 0.04em;
+        }
+
+        /* 滚动条 */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(0,180,255,0.15); border-radius: 5px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0,180,255,0.25); }
+    </style>
+</head>
+<body>
+    <!-- 管理员登录遮罩 -->
+    <div class="login-overlay" id="adminLoginOverlay">
+        <div class="login-box">
+            <div class="login-icon">🛡</div>
+            <h2>管理员验证</h2>
+            <p>Knowledge Base · Admin Access</p>
+            <input type="password" id="adminLoginPwd" placeholder="请输入管理员密码" onkeypress="if(event.key==='Enter')doAdminLogin()">
+            <button class="login-btn" onclick="doAdminLogin()">进 入</button>
+            <div class="login-error" id="adminLoginError"></div>
+        </div>
+    </div>
+
+    <div class="container" id="adminContent" style="display:none;">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="header-left">
+                <div class="header-icon">◈</div>
+                <div class="header-text">
+                    <h1>知识库管理</h1>
+                    <div class="header-sub">KNOWLEDGE BASE ADMIN</div>
+                </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+                <button class="back-link" onclick="toggleAnalyticsPanel()" id="analyticsToggleBtn" style="cursor:pointer;">📊 访问统计</button>
+                <a href="index.html" class="back-link">← 返回聊天</a>
+            </div>
+        </div>
+
+        <!-- 统计 -->
+        <div class="stats" id="statsOverview">
+            <div class="stat-card">
+                <div class="number" id="totalCount">-</div>
+                <div class="label">知识条目总数</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="categoryCount">-</div>
+                <div class="label">分类数量</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="todayCount">-</div>
+                <div class="label">今日新增</div>
+            </div>
+        </div>
+
+        <!-- 访问统计面板 -->
+        <div id="analyticsPanel" style="display:none;margin-bottom:20px;">
+            <div class="stats" id="analyticsStats">
+                <div class="stat-card">
+                    <div class="number" id="statTodayPV">-</div>
+                    <div class="label">今日访问 PV</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" id="statTodayUV">-</div>
+                    <div class="label">今日访客 UV</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" id="statTodayChats">-</div>
+                    <div class="label">今日对话数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" id="statTodaySessions">-</div>
+                    <div class="label">今日活跃会话</div>
+                </div>
+            </div>
+            <!-- 图表区域 -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+                <!-- 趋势图 -->
+                <div style="grid-column:span 2;background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius-md);padding:18px 20px;backdrop-filter:blur(16px);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                        <span style="font-size:14px;font-weight:600;color:var(--text-main);letter-spacing:0.04em;">📈 访问趋势（近7天）</span>
+                        <select id="trendRange" onchange="loadAnalytics()" style="padding:5px 10px;border:1px solid var(--border);border-radius:12px;background:rgba(4,12,30,0.6);color:var(--text-main);font-size:12px;cursor:pointer;">
+                            <option value="7">近7天</option>
+                            <option value="14">近14天</option>
+                            <option value="30" selected>近30天</option>
+                        </select>
+                    </div>
+                    <div style="position:relative;height:220px;">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+                <!-- 小时分布 -->
+                <div style="background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius-md);padding:18px 20px;backdrop-filter:blur(16px);">
+                    <div style="font-size:14px;font-weight:600;color:var(--text-main);letter-spacing:0.04em;margin-bottom:14px;">🕐 24小时活跃分布</div>
+                    <div style="position:relative;height:200px;">
+                        <canvas id="hourlyChart"></canvas>
+                    </div>
+                </div>
+                <!-- 来源分布 -->
+                <div style="background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius-md);padding:18px 20px;backdrop-filter:blur(16px);">
+                    <div style="font-size:14px;font-weight:600;color:var(--text-main);letter-spacing:0.04em;margin-bottom:14px;">📊 回复来源分布</div>
+                    <div style="position:relative;height:200px;">
+                        <canvas id="sourceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <!-- 热门问题 -->
+            <div style="background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius-md);padding:18px 20px;backdrop-filter:blur(16px);">
+                <div style="font-size:14px;font-weight:600;color:var(--text-main);letter-spacing:0.04em;margin-bottom:14px;">🔥 热门问题 Top 10</div>
+                <div id="topQuestionsList"></div>
+            </div>
+        </div>
+
+        <!-- 主内容 -->
+        <div class="main-content">
+            <!-- 工具栏 -->
+            <div class="toolbar">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="搜索知识内容..." oninput="handleSearch()">
+                </div>
+                <select class="filter-select" id="categoryFilter" onchange="handleFilter()">
+                    <option value="">全部分类</option>
+                </select>
+                <button class="btn btn-primary" onclick="openAddModal()">
+                    <span>+</span> 添加新知识
+                </button>
+
+            </div>
+
+            <!-- 去重弹窗 -->
+            <div id="deduplicateModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);">
+                <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(680px,92vw);max-height:80vh;display:flex;flex-direction:column;background:#0c1c37;border:1px solid rgba(0,200,255,0.3);border-radius:16px;overflow:hidden;">
+                    <div style="padding:20px 24px 16px;border-bottom:1px solid rgba(0,180,255,0.12);display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-size:17px;font-weight:600;color:#eaf2ff;">🔍 知识库查重</span>
+                        <button onclick="closeDeduplicateModal()" style="background:none;border:none;color:rgba(160,200,240,0.6);font-size:20px;cursor:pointer;">✕</button>
+                    </div>
+                    <div id="deduplicateContent" style="padding:20px 24px;overflow-y:auto;flex:1;color:#eaf2ff;font-size:14px;">
+                        <div style="text-align:center;color:rgba(160,200,240,0.6);">正在扫描...</div>
+                    </div>
+                    <div id="deduplicateFooter" style="padding:16px 24px;border-top:1px solid rgba(0,180,255,0.12);display:flex;gap:12px;justify-content:flex-end;">
+                        <button onclick="closeDeduplicateModal()" style="padding:9px 20px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#eaf2ff;cursor:pointer;">关闭</button>
+                        <button id="cleanBtn" onclick="cleanDuplicates()" style="display:none;padding:9px 20px;background:rgba(220,38,38,0.25);border:1px solid rgba(220,38,38,0.35);border-radius:8px;color:#ff6b7a;cursor:pointer;font-weight:600;">一键清理重复项</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 知识列表 -->
+            <div class="knowledge-list" id="knowledgeList">
+                <div class="loading">正在加载知识库...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加/编辑模态框 -->
+    <div class="modal" id="knowledgeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">添加新知识</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="knowledgeForm" onsubmit="handleSubmit(event)">
+                <div class="form-group">
+                    <label>知识键名（唯一标识）</label>
+                    <input type="text" id="knowledgeKey" placeholder="如：company_basic、product_intro" required>
+                </div>
+                <div class="form-group">
+                    <label>分类</label>
+                    <select id="knowledgeCategory">
+                        <option value="general">通用</option>
+                        <option value="company">公司介绍</option>
+                        <option value="product">产品服务</option>
+                        <option value="hr">人力资源</option>
+                        <option value="contact">联系方式</option>
+                        <option value="news">新闻动态</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>知识内容</label>
+                    <textarea id="knowledgeContent" placeholder="输入知识内容..." required></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+        <!-- 提示消息 -->
+        <div class="toast" id="toast"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        const API_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+            ? `http://${window.location.hostname}:8008`
+            : `${window.location.protocol}//${window.location.host}`;
+        let allKnowledge = [];
+        let editingKey = null;
+
+        // ===== 统一请求头：自动附带认证Token =====
+        function adminFetch(url, options = {}) {
+            const token = sessionStorage.getItem('admin_auth_token');
+            if (!options.headers) options.headers = {};
+            if (token) options.headers['Authorization'] = `Bearer ${token}`;
+            return fetch(url, options);
+        }
+
+        // ===== 管理员登录验证 =====
+        function checkAdminLogin() {
+            const token = sessionStorage.getItem('admin_auth_token');
+            if (token) {
+                adminFetch(`${API_URL}/auth/check?token=${token}`)
+                    .then(r => r.ok ? Promise.resolve() : Promise.reject())
+                    .then(() => {
+                        document.getElementById('adminLoginOverlay').classList.add('hidden');
+                        document.getElementById('adminContent').style.display = 'block';
+                        loadKnowledgeList();
+                        loadCategories();
+                    })
+                    .catch(() => { sessionStorage.removeItem('admin_auth_token'); });
+            }
+        }
+
+        async function doAdminLogin() {
+            const pwd = document.getElementById('adminLoginPwd').value;
+            const errEl = document.getElementById('adminLoginError');
+            if (!pwd) { errEl.textContent = '请输入密码'; return; }
+            try {
+                const res = await adminFetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: pwd })
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    sessionStorage.setItem('admin_auth_token', data.token);
+                    document.getElementById('adminLoginOverlay').classList.add('hidden');
+                    document.getElementById('adminContent').style.display = 'block';
+                    loadKnowledgeList();
+                    loadCategories();
+                } else {
+                    errEl.textContent = '密码错误，请重试';
+                    document.getElementById('adminLoginPwd').value = '';
+                }
+            } catch (e) {
+                errEl.textContent = '网络错误';
+            }
+        }
+
+        // 启动时先检查登录
+        checkAdminLogin();
+
+        // 加载知识列表
+        async function loadKnowledgeList() {
+            try {
+                const response = await adminFetch(`${API_URL}/admin/knowledge`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    allKnowledge = data.items;
+                    renderKnowledgeList(allKnowledge);
+                    document.getElementById('totalCount').textContent = data.total;
+                }
+            } catch (error) {
+                showToast('加载知识库失败', 'error');
+                document.getElementById('knowledgeList').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">⚠️</div>
+                        <h3>加载失败</h3>
+                        <p>请检查服务是否正常运行</p>
+                    </div>
+                `;
+            }
+        }
+
+        // 加载分类
+        async function loadCategories() {
+            try {
+                const response = await adminFetch(`${API_URL}/admin/knowledge/categories`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const select = document.getElementById('categoryFilter');
+                    select.innerHTML = '<option value="">全部分类</option>';
+                    data.categories.forEach(cat => {
+                        const option = document.createElement('option');
+                        option.value = cat;
+                        option.textContent = cat;
+                        select.appendChild(option);
+                    });
+                    document.getElementById('categoryCount').textContent = data.categories.length;
+                }
+            } catch (error) {
+                console.error('加载分类失败', error);
+            }
+        }
+
+        // 渲染知识列表
+        function renderKnowledgeList(items) {
+            const container = document.getElementById('knowledgeList');
+            
+            if (items.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📚</div>
+                        <h3>暂无知识条目</h3>
+                        <p>点击右上角"添加新知识"开始构建知识库</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = items.map(item => `
+                <div class="knowledge-item">
+                    <div class="knowledge-header">
+                        <div class="knowledge-title">
+                            <span class="knowledge-key">${item.key}</span>
+                            <span class="knowledge-category">${item.category}</span>
+                        </div>
+                        <div class="knowledge-actions">
+                            <button class="btn-edit" onclick="editKnowledge('${item.key}')">编辑</button>
+                            <button class="btn-delete" onclick="deleteKnowledge('${item.key}')">删除</button>
+                        </div>
+                    </div>
+                    <div class="knowledge-content">${item.content}</div>
+                </div>
+            `).join('');
+        }
+
+        // 搜索
+        function handleSearch() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const category = document.getElementById('categoryFilter').value;
+            filterKnowledge(search, category);
+        }
+
+        // 筛选
+        function handleFilter() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const category = document.getElementById('categoryFilter').value;
+            filterKnowledge(search, category);
+        }
+
+        // 筛选逻辑
+        function filterKnowledge(search, category) {
+            let filtered = allKnowledge;
+            
+            if (search) {
+                filtered = filtered.filter(item => 
+                    item.key.toLowerCase().includes(search) || 
+                    item.content.toLowerCase().includes(search)
+                );
+            }
+            
+            if (category) {
+                filtered = filtered.filter(item => item.category === category);
+            }
+            
+            renderKnowledgeList(filtered);
+        }
+
+        // 打开添加模态框
+        function openAddModal() {
+            editingKey = null;
+            document.getElementById('modalTitle').textContent = '添加新知识';
+            document.getElementById('knowledgeForm').reset();
+            document.getElementById('knowledgeKey').disabled = false;
+            document.getElementById('knowledgeModal').classList.add('active');
+        }
+
+        // 编辑知识
+        async function editKnowledge(key) {
+            try {
+                const response = await adminFetch(`${API_URL}/admin/knowledge/${key}`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    editingKey = key;
+                    document.getElementById('modalTitle').textContent = '编辑知识';
+                    document.getElementById('knowledgeKey').value = data.key;
+                    document.getElementById('knowledgeKey').disabled = true;
+                    document.getElementById('knowledgeCategory').value = data.category;
+                    document.getElementById('knowledgeContent').value = data.content;
+                    document.getElementById('knowledgeModal').classList.add('active');
+                }
+            } catch (error) {
+                showToast('获取知识详情失败', 'error');
+            }
+        }
+
+        // 删除知识
+        async function deleteKnowledge(key) {
+            if (!confirm(`确定要删除知识条目 "${key}" 吗？`)) {
+                return;
+            }
+            
+            try {
+                const response = await adminFetch(`${API_URL}/admin/knowledge/${key}`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    showToast('删除成功', 'success');
+                    loadKnowledgeList();
+                    loadCategories();
+                } else {
+                    showToast(data.message || '删除失败', 'error');
+                }
+            } catch (error) {
+                showToast('删除失败', 'error');
+            }
+        }
+
+        // 提交表单
+        async function handleSubmit(event) {
+            event.preventDefault();
+            
+            const key = document.getElementById('knowledgeKey').value.trim();
+            const category = document.getElementById('knowledgeCategory').value;
+            const content = document.getElementById('knowledgeContent').value.trim();
+            
+            try {
+                let response;
+                
+                if (editingKey) {
+                    // 更新
+                    response = await adminFetch(`${API_URL}/admin/knowledge/${editingKey}`, {
+                        method: 'PUT',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({content, category})
+                    });
+                } else {
+                    // 添加
+                    response = await adminFetch(`${API_URL}/admin/knowledge`, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({key, content, category})
+                    });
+                }
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    showToast(editingKey ? '更新成功' : '添加成功', 'success');
+                    closeModal();
+                    loadKnowledgeList();
+                    loadCategories();
+                } else {
+                    showToast(data.message || '操作失败', 'error');
+                }
+            } catch (error) {
+                showToast('操作失败', 'error');
+            }
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('knowledgeModal').classList.remove('active');
+        }
+
+        // 显示提示
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type}`;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // 点击模态框外部关闭
+        document.getElementById('knowledgeModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // ===== 去重功能 =====
+        async function openDeduplicateModal() {
+            document.getElementById('deduplicateModal').style.display = 'block';
+            document.getElementById('deduplicateContent').innerHTML = '<div style="text-align:center;color:rgba(160,200,240,0.6);padding:20px 0;">正在扫描重复条目...</div>';
+            document.getElementById('cleanBtn').style.display = 'none';
+            try {
+                const res = await adminFetch(`${API_URL}/admin/knowledge/deduplicate/scan`);
+                const data = await res.json();
+                if (data.status !== 'success') throw new Error(data.detail || '扫描失败');
+
+                if (data.duplicate_groups === 0) {
+                    document.getElementById('deduplicateContent').innerHTML =
+                        '<div style="text-align:center;padding:28px 0;color:#4ade80;font-size:15px;">✅ 未发现重复条目，知识库数据干净！</div>';
+                } else {
+                    let html = `<div style="margin-bottom:14px;color:rgba(160,200,240,0.8);">发现 <b style="color:#ff6b7a">${data.duplicate_groups}</b> 组重复，共 <b style="color:#ff6b7a">${data.total_duplicates}</b> 条可清理。</div>`;
+                    html += '<div style="display:flex;flex-direction:column;gap:10px;">';
+                    for (const g of data.groups) {
+                        html += `<div style="background:rgba(220,38,38,0.08);border:1px solid rgba(220,38,38,0.2);border-radius:10px;padding:12px 14px;">
+                            <div style="font-size:12px;color:rgba(160,200,240,0.6);margin-bottom:6px;">重复 ${g.count} 条 · 保留：<code style="color:#4ade80">${g.keep}</code> · 删除：<code style="color:#ff6b7a">${g.duplicates.join(', ')}</code></div>
+                            <div style="font-size:13px;color:#d1e5ff;line-height:1.5;word-break:break-all;">${g.content_preview}</div>
+                        </div>`;
+                    }
+                    html += '</div>';
+                    document.getElementById('deduplicateContent').innerHTML = html;
+                    document.getElementById('cleanBtn').style.display = 'inline-block';
+                }
+            } catch (e) {
+                document.getElementById('deduplicateContent').innerHTML = `<div style="color:#ff6b7a;">扫描失败：${e.message}</div>`;
+            }
+        }
+
+        function closeDeduplicateModal() {
+            document.getElementById('deduplicateModal').style.display = 'none';
+        }
+
+        async function cleanDuplicates() {
+            if (!confirm('确定要一键清理所有重复条目吗？每组只保留 key 名最小的那条，其余将被删除。')) return;
+            document.getElementById('cleanBtn').disabled = true;
+            document.getElementById('cleanBtn').textContent = '清理中...';
+            try {
+                const res = await adminFetch(`${API_URL}/admin/knowledge/deduplicate/clean`, { method: 'POST' });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    showToast(data.message, 'success');
+                    closeDeduplicateModal();
+                    loadKnowledgeList();
+                    loadCategories();
+                } else {
+                    showToast(data.detail || '清理失败', 'error');
+                }
+            } catch (e) {
+                showToast('清理失败：' + e.message, 'error');
+            } finally {
+                document.getElementById('cleanBtn').disabled = false;
+                document.getElementById('cleanBtn').textContent = '一键清理重复项';
+            }
+        }
+
+        // 点击弹窗背景关闭
+        document.getElementById('deduplicateModal').addEventListener('click', function(e) {
+            if (e.target === this) closeDeduplicateModal();
+        });
+
+        // ===== 访问统计面板 =====
+        let analyticsVisible = false;
+        let trendChartInstance = null;
+        let hourlyChartInstance = null;
+        let sourceChartInstance = null;
+
+        function toggleAnalyticsPanel() {
+            analyticsVisible = !analyticsVisible;
+            const panel = document.getElementById('analyticsPanel');
+            const btn = document.getElementById('analyticsToggleBtn');
+            if (analyticsVisible) {
+                panel.style.display = 'block';
+                btn.style.borderColor = 'var(--border-hi)';
+                btn.style.color = 'var(--accent)';
+                // 延迟加载，确保面板渲染完成后再初始化图表
+                requestAnimationFrame(() => { loadAnalytics(); });
+            } else {
+                panel.style.display = 'none';
+                btn.style.borderColor = 'var(--border)';
+                btn.style.color = 'var(--text-muted)';
+                // 关闭时销毁图表，避免下次打开时尺寸残留
+                if (trendChartInstance) { trendChartInstance.destroy(); trendChartInstance = null; }
+                if (hourlyChartInstance) { hourlyChartInstance.destroy(); hourlyChartInstance = null; }
+                if (sourceChartInstance) { sourceChartInstance.destroy(); sourceChartInstance = null; }
+            }
+        }
+
+        // Chart.js 全局配置（暗色主题）
+        Chart.defaults.color = 'rgba(160, 200, 240, 0.7)';
+        Chart.defaults.borderColor = 'rgba(0, 180, 255, 0.08)';
+        Chart.defaults.font.family = "'PingFang SC', 'Microsoft YaHei', sans-serif";
+
+        async function loadAnalytics() {
+            const days = document.getElementById('trendRange').value;
+            try {
+                const res = await adminFetch(`${API_URL}/admin/stats?days=${days}`);
+                const data = await res.json();
+                if (data.status !== 'success') throw new Error('获取失败');
+
+                const ov = data.overview;
+                document.getElementById('statTodayPV').textContent = ov.today_pv;
+                document.getElementById('statTodayUV').textContent = ov.today_uv;
+                document.getElementById('statTodayChats').textContent = ov.today_chats;
+                document.getElementById('statTodaySessions').textContent = ov.today_sessions;
+
+                renderTrendChart(data.daily_trend);
+                renderHourlyChart(data.hourly_distribution);
+                renderSourceChart(data.source_distribution);
+                renderTopQuestions(data.top_questions);
+            } catch (e) {
+                console.error('加载统计失败', e);
+            }
+        }
+
+        function renderTrendChart(trend) {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            if (trendChartInstance) trendChartInstance.destroy();
+            const labels = trend.map(t => { const d = new Date(t.date); return `${d.getMonth()+1}/${d.getDate()}`; });
+            trendChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'PV',
+                            data: trend.map(t => t.pv),
+                            borderColor: '#00c8ff',
+                            backgroundColor: 'rgba(0,200,255,0.1)',
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#00c8ff',
+                        },
+                        {
+                            label: 'UV',
+                            data: trend.map(t => t.uv),
+                            borderColor: '#4ade80',
+                            backgroundColor: 'rgba(74,222,128,0.08)',
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#4ade80',
+                        },
+                        {
+                            label: '对话数',
+                            data: trend.map(t => t.chats),
+                            borderColor: '#fbbf24',
+                            backgroundColor: 'rgba(251,191,36,0.08)',
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#fbbf24',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 600 },
+                    plugins: { legend: { position: 'top', labels: { boxWidth: 12, padding: 16 } } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderHourlyChart(hourly) {
+            const ctx = document.getElementById('hourlyChart').getContext('2d');
+            if (hourlyChartInstance) hourlyChartInstance.destroy();
+            hourlyChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: hourly.map(h => h.hour + ':00'),
+                    datasets: [{
+                        label: '访问量',
+                        data: hourly.map(h => h.count),
+                        backgroundColor: hourly.map(h => {
+                            // 高峰时段（9-12, 14-18）用高亮色
+                            if ((h.hour >= 9 && h.hour <= 12) || (h.hour >= 14 && h.hour <= 18)) {
+                                return 'rgba(0,200,255,0.6)';
+                            }
+                            return 'rgba(0,200,255,0.2)';
+                        }),
+                        borderColor: 'rgba(0,200,255,0.8)',
+                        borderWidth: 1,
+                        borderRadius: 3,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 600 },
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } },
+                        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }
+                    }
+                }
+            });
+        }
+
+        function renderSourceChart(sources) {
+            const ctx = document.getElementById('sourceChart').getContext('2d');
+            if (sourceChartInstance) sourceChartInstance.destroy();
+            if (!sources.length) {
+                sourceChartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: { labels: ['暂无数据'], datasets: [{ data: [1], backgroundColor: ['rgba(0,180,255,0.15)'], borderWidth: 0 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                });
+                return;
+            }
+            const sourceNames = {
+                'kb': '📚 知识库', 'llm': '◈ AI生成', 'tool': '⚙ 工具调用',
+                'greeting': '◉ 问候', 'workflow': '⬡ 工作流', 'workflow_input': '⬡ 工作流',
+                'clarify': '◈ 澄清',
+            };
+            const colors = ['#00c8ff', '#fbbf24', '#4ade80', '#a78bfa', '#f87171', '#fb923c', '#38bdf8'];
+            sourceChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: sources.map(s => sourceNames[s.source] || s.source),
+                    datasets: [{
+                        data: sources.map(s => s.count),
+                        backgroundColor: colors.slice(0, sources.length),
+                        borderColor: 'rgba(12,28,55,0.8)',
+                        borderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 600 },
+                    plugins: { legend: { position: 'right', labels: { boxWidth: 12, padding: 10, font: { size: 12 } } } }
+                }
+            });
+        }
+
+        function renderTopQuestions(questions) {
+            const container = document.getElementById('topQuestionsList');
+            if (!questions.length) {
+                container.innerHTML = '<div style="text-align:center;color:var(--text-dim);padding:20px;">暂无数据</div>';
+                return;
+            }
+            const maxCount = questions[0].count;
+            container.innerHTML = questions.map((q, i) => `
+                <div style="display:flex;align-items:center;gap:12px;padding:8px 0;${i < questions.length - 1 ? 'border-bottom:1px solid var(--border);' : ''}">
+                    <span style="width:22px;text-align:center;font-size:12px;color:${i < 3 ? '#fbbf24' : 'var(--text-dim)'};font-weight:600;">${i + 1}</span>
+                    <div style="flex:1;min-width:0;">
+                        <div style="font-size:13px;color:var(--text-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${q.question}">${q.question}</div>
+                        <div style="margin-top:4px;height:6px;border-radius:3px;background:rgba(0,180,255,0.08);overflow:hidden;">
+                            <div style="height:100%;width:${Math.max(5, (q.count / maxCount) * 100)}%;border-radius:3px;background:linear-gradient(90deg,rgba(0,200,255,0.5),rgba(0,200,255,0.8));transition:width 0.5s;"></div>
+                        </div>
+                    </div>
+                    <span style="font-size:13px;font-weight:600;color:var(--accent);min-width:36px;text-align:right;">${q.count}</span>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>

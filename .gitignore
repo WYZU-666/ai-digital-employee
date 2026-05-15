@@ -1,0 +1,26 @@
+# 环境变量（含 API Key、密码等敏感信息）
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 虚拟环境
+venv/
+
+# 运行时生成
+uploads/
+output/
+*.log
+logs/
+
+# 向量数据库
+数据库/chroma_db/
+
+# SQLite 数据库（含聊天记录、访问日志等敏感数据）
+数据库/knowledge.db
+
+# IDE
+.vscode/
+.idea/
